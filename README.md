@@ -120,11 +120,13 @@ Velocity limit launch tests are optional and disabled by default
 (`CLEARPATH_MOCK_VELOCITY_TESTS=OFF`). The velocity-helper unit tests remain in the
 standard `colcon test` workflow; enabling the option adds nine platform launch tests.
 
+- CI opt-in: add the `ci:mock_velocity` PR label. Adding or removing it reruns CI;
+  velocity tests run only on labeled PR runs, not pushes or scheduled runs.
 - Platforms: DD100, DD150, DO100, DO150, J100, A200, A300, R100, and W200.
 - Checks 40%-limit tracking, positive and negative saturation, and return to rest after
   command timeout. Verifies generated and active velocity, acceleration, feedback, and
   timeout parameters.
-- Uses isolated mock command input and raw odometry; no physical hardware. Tests run
+- Uses isolated mock command input and raw odometry. Tests run
   serially with a 240-second timeout per platform.
 - Failed runs retain ROS logs, generated setup, and a `velocity_trace.csv` of commands
   and odometry.

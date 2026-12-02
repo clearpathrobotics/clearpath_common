@@ -3,8 +3,12 @@ name: clearpath_common_ci
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   schedule:
     - cron: "0 0 * * *" # every day at midnight
+
+env:
+  CLEARPATH_MOCK_VELOCITY_TESTS: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:mock_velocity') && 'ON' || 'OFF' }}
 
 jobs:
   clearpath_common_osrf_industrial_ci:
@@ -19,7 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: 'ros-industrial/industrial_ci@master'
-        env: ${{matrix.env}}
+        env:
+          ROS_REPO: ${{ matrix.env.ROS_REPO }}
+          ROS_DISTRO: ${{ matrix.env.ROS_DISTRO }}
+          TARGET_CMAKE_ARGS: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
   clearpath_common_cpr_ci:
     name: Jazzy Clearpath Release
     runs-on: ubuntu-latest
@@ -31,6 +38,7 @@ jobs:
         id: action_ros_ci_step
         with:
           target-ros2-distro: jazzy
+          extra-cmake-args: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
           package-name: |
             clearpath_common
             clearpath_control
@@ -41,6 +49,7 @@ jobs:
             clearpath_mounts_description
             clearpath_platform_description
             clearpath_sensors_description
+            ${{ env.CLEARPATH_MOCK_VELOCITY_TESTS == 'ON' && 'clearpath_mock_hardware' || '' }}
   clearpath_common_src_ci:
     name: Jazzy Clearpath Source
     runs-on: ubuntu-latest
@@ -52,6 +61,7 @@ jobs:
         id: action_ros_ci_step
         with:
           target-ros2-distro: jazzy
+          extra-cmake-args: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
           package-name: |
             clearpath_common
             clearpath_control
@@ -62,6 +72,7 @@ jobs:
             clearpath_mounts_description
             clearpath_platform_description
             clearpath_sensors_description
+            ${{ env.CLEARPATH_MOCK_VELOCITY_TESTS == 'ON' && 'clearpath_mock_hardware' || '' }}
           vcs-repo-file-url: dependencies.repos
   clearpath_common_src_head_ci:
     name: Jazzy Clearpath Source with Head Branch
@@ -98,6 +109,7 @@ jobs:
         id: action_ros_ci_step
         with:
           target-ros2-distro: jazzy
+          extra-cmake-args: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
           package-name: |
             clearpath_common
             clearpath_control
@@ -108,6 +120,7 @@ jobs:
             clearpath_mounts_description
             clearpath_platform_description
             clearpath_sensors_description
+            ${{ env.CLEARPATH_MOCK_VELOCITY_TESTS == 'ON' && 'clearpath_mock_hardware' || '' }}
           vcs-repo-file-url: updated_dependencies.repos
   clearpath_common_src_base_ci:
     if: github.event_name == 'pull_request'
@@ -141,6 +154,7 @@ jobs:
         id: action_ros_ci_step
         with:
           target-ros2-distro: jazzy
+          extra-cmake-args: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
           package-name: |
             clearpath_common
             clearpath_control
@@ -151,6 +165,7 @@ jobs:
             clearpath_mounts_description
             clearpath_platform_description
             clearpath_sensors_description
+            ${{ env.CLEARPATH_MOCK_VELOCITY_TESTS == 'ON' && 'clearpath_mock_hardware' || '' }}
           vcs-repo-file-url: updated_dependencies.repos
   clearpath_generator_tests_ci:
     name: Jazzy Clearpath Source with Head Branch Generator Tests
@@ -187,6 +202,7 @@ jobs:
         id: action_ros_ci_step
         with:
           target-ros2-distro: jazzy
+          extra-cmake-args: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
           package-name: |
             clearpath_common
             clearpath_control
@@ -198,6 +214,7 @@ jobs:
             clearpath_platform_description
             clearpath_sensors_description
             clearpath_generator_common_tests
+            ${{ env.CLEARPATH_MOCK_VELOCITY_TESTS == 'ON' && 'clearpath_mock_hardware' || '' }}
           vcs-repo-file-url: updated_dependencies.repos
   clearpath_packages_generator_tests_ci:
     name: Jazzy Clearpath Source with Package Server and Head Branch Generator Tests
@@ -234,6 +251,7 @@ jobs:
         id: action_ros_ci_step
         with:
           target-ros2-distro: jazzy
+          extra-cmake-args: -DCLEARPATH_MOCK_VELOCITY_TESTS=${{ env.CLEARPATH_MOCK_VELOCITY_TESTS }}
           package-name: |
             clearpath_common
             clearpath_control
@@ -245,4 +263,5 @@ jobs:
             clearpath_platform_description
             clearpath_sensors_description
             clearpath_generator_common_tests
+            ${{ env.CLEARPATH_MOCK_VELOCITY_TESTS == 'ON' && 'clearpath_mock_hardware' || '' }}
           vcs-repo-file-url: updated_dependencies.repos
