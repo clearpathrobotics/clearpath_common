@@ -41,7 +41,7 @@ if(BUILD_TESTING)
   foreach(platform IN LISTS mock_platforms)
     add_launch_test(test/test_platform_bringup.launch.py
       TARGET test_mock_${platform}
-      TIMEOUT 150
+      TIMEOUT 240
       RUNNER "${ament_cmake_ros_DIR}/run_test_isolated.py"
       ENV
         "MOCK_TEST_PLATFORM=${platform}"
@@ -57,7 +57,7 @@ if(BUILD_TESTING)
     foreach(platform IN LISTS mock_platforms)
       add_launch_test(test/test_platform_bringup.launch.py
         TARGET test_mock_velocity_${platform}
-        TIMEOUT 240
+        TIMEOUT 330
         RUNNER "${ament_cmake_ros_DIR}/run_test_isolated.py"
         ENV
           "MOCK_TEST_PLATFORM=${platform}"

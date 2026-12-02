@@ -108,6 +108,8 @@ All nine Clearpath platforms have their mock bringup tested in the standard `col
   because it defines no drivetrain hardware.
 - Tests generate and launch each platform configuration, then verify controllers,
   hardware interfaces, wheel state, generated files, and clean process shutdown.
+- Startup allows 180 seconds for generation and controller readiness; each bringup test
+  has a 240-second overall timeout.
 - Tests run serially with isolated ROS domains and per-run log directories. Failed-run
   artifacts are retained; successful ones are removed.
 - A coverage assertion flags platform additions that are missing from the test matrix.
@@ -127,7 +129,7 @@ standard `colcon test` workflow; enabling the option adds nine platform launch t
   command timeout. Verifies generated and active velocity, acceleration, feedback, and
   timeout parameters.
 - Uses isolated mock command input and raw odometry. Tests run
-  serially with a 240-second timeout per platform.
+  serially with a 330-second timeout per platform.
 - Failed runs retain ROS logs, generated setup, and a `velocity_trace.csv` of commands
   and odometry.
 

@@ -98,13 +98,6 @@ int main(int argc, char * argv[])
       config->loadFromPath(urdf_path, xacro_args);
       srdf_config->loadSRDFFile(srdf_path);
       setup_step.startGenerationThread(never_trials, min_collision_fraction, verbose);
-      int thread_progress;
-      int last_progress = 0;
-      while ((thread_progress = setup_step.getThreadProgress()) < 100) {
-        if (thread_progress - last_progress > 10) {
-          last_progress = thread_progress;
-        }
-      }
       setup_step.joinGenerationThread();
 
       size_t skip_mask = 0;

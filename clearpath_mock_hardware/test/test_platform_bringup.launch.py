@@ -142,7 +142,8 @@ class TestPlatformBringup(unittest.TestCase):
         self.assertEqual(set(LIMITS), PLATFORMS)
         self.assertEqual('linear.y' in LIMITS[platform], EXPECTED[platform][0] == OMNI_CONTROLLER)
         controller_type, wheels = EXPECTED[platform]
-        deadline = time.monotonic() + 90
+        # Include full collision-matrix generation on CPU-limited CI runners.
+        deadline = time.monotonic() + 180
         context = rclpy.context.Context()
         rclpy.init(context=context)
         node = rclpy.create_node('mock_bringup_test', context=context)
