@@ -1,31 +1,28 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:if value="$(arg is_sim)">
-    <gazebo>
-      <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-        <parameters>$(arg gazebo_controllers)</parameters>
-        <ros>
-          <remapping>~/odom:=platform/odom</remapping>
-          <remapping>~/cmd_vel:=platform/cmd_vel</remapping>
-          <remapping>/tf:=tf</remapping>
-          <remapping>/tf_static:=tf_static</remapping>
-          <remapping>/diagnostics:=diagnostics</remapping>
-          <remapping>/dynamic_joint_states:=platform/dynamic_joint_states</remapping>
-          <remapping>joint_states:=platform/joint_states</remapping>
-          <remapping>~/reference:=platform/cmd_vel</remapping>
-          <remapping>~/odometry:=platform/odom</remapping>
-          <namespace>$(arg namespace)</namespace>
-        </ros>
-      </plugin>
-    </gazebo>
+  <xacro:arg name="simulator" default="gazebo"/>
+  <xacro:include filename="$(find clearpath_platform_description)/urdf/generic/sim_ros2_control.urdf.xacro"/>
 
-    <gazebo>
-      <plugin filename="libgz-sim-pose-publisher-system.so" name="gz::sim::systems::PosePublisher">
-        <publish_link_pose>true</publish_link_pose>
-        <publish_nested_model_pose>true</publish_nested_model_pose>
-        <use_pose_vector_msg>true</use_pose_vector_msg>
-        <update_frequency>50</update_frequency>
-      </plugin>
-    </gazebo>
+  <xacro:if value="$(arg is_sim)">
+    <xacro:if value="${xacro.arg('simulator') == 'gazebo'}">
+      <gazebo>
+        <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+          <parameters>$(arg gazebo_controllers)</parameters>
+          <ros>
+            <xacro:sim_ros2_control_remapping_tags remappings="${sim_ros2_control_remappings}"/>
+            <namespace>$(arg namespace)</namespace>
+          </ros>
+        </plugin>
+      </gazebo>
+
+      <gazebo>
+        <plugin filename="libgz-sim-pose-publisher-system.so" name="gz::sim::systems::PosePublisher">
+          <publish_link_pose>true</publish_link_pose>
+          <publish_nested_model_pose>true</publish_nested_model_pose>
+          <use_pose_vector_msg>true</use_pose_vector_msg>
+          <update_frequency>50</update_frequency>
+        </plugin>
+      </gazebo>
+    </xacro:if>
   </xacro:if>
 </robot>
