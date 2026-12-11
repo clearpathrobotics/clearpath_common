@@ -43,6 +43,14 @@ class LaunchGenerator(BaseGenerator):
                  setup_path: str = '/etc/clearpath/') -> None:
         super().__init__(setup_path)
 
+        # Resolve which sections launch on this computer before removing any generated files
+        self.sensors_launch_enabled = self.is_launch_enabled(
+            'sensors', self.clearpath_config.sensors.launch_hostname)
+        self.platform_launch_enabled = self.is_launch_enabled(
+            'platform', self.clearpath_config.platform.launch_hostname)
+        self.manipulators_launch_enabled = self.is_launch_enabled(
+            'manipulators', self.clearpath_config.manipulators.launch_hostname)
+
         # Remove existing directories
         try:
             shutil.rmtree(self.sensors_launch_path)
@@ -137,6 +145,22 @@ class LaunchGenerator(BaseGenerator):
         self.generate_manipulators()
         self.generate_sensors()
         self.generate_platform()
+
+    def is_launch_enabled(self, section: str, launch_hostname: str) -> bool | None:
+        """
+        Return whether a section's service launch file should run on this computer.
+
+        None when the section has no launch_hostname, so the launch file is left ungated;
+        otherwise whether launch_hostname matches system.localhost.
+        """
+        if not launch_hostname:
+            return None
+        hosts = [host.hostname for host in self.clearpath_config.system.hosts.get_all()]
+        if launch_hostname not in hosts:
+            raise ValueError(
+                f'{section}.launch_hostname "{launch_hostname}" is not listed in system.hosts '
+                f'{hosts}')
+        return launch_hostname == self.clearpath_config.system.localhost
 
     # This method should be overwritten by the child class
     def generate_sensors(self) -> None:

@@ -34,8 +34,9 @@ from clearpath_generator_common.common import LaunchFile, Package
 
 class LaunchWriter():
     tab = '    '
+    LAUNCH_ENABLED = 'launch_enabled'
 
-    def __init__(self, launch_file: LaunchFile):
+    def __init__(self, launch_file: LaunchFile, launch_enabled: bool | None = None):
         self.launch_file = launch_file
         self.actions: List[str] = []
         self.included_packages: List[Package] = []
@@ -45,6 +46,14 @@ class LaunchWriter():
         self.composable_node_containers: List[LaunchFile.ComposableNodeContainer] = []
         self.declared_launch_args: List[LaunchFile.LaunchArg] = []
         self.processes: List[LaunchFile.Process] = []
+        # None: actions are unconditional; True/False: default of the launch_enabled argument
+        # that every include, node, container and process is conditioned on
+        self.launch_enabled = launch_enabled
+        if self.launch_enabled is not None:
+            self.add_launch_arg(LaunchFile.LaunchArg(
+                self.LAUNCH_ENABLED,
+                default_value=str(self.launch_enabled).lower(),
+                description='Launch the actions in this file on this computer'))
         os.makedirs(os.path.dirname(self.launch_file.get_full_path()), exist_ok=True)
         self.file = open(self.launch_file.get_full_path(), 'w+')
 
@@ -56,6 +65,10 @@ class LaunchWriter():
 
     def write_newline(self):
         self.write('', 0)
+
+    def write_condition(self, indent_level=2):
+        if self.launch_enabled is not None:
+            self.write('condition=IfCondition({0}),'.format(self.LAUNCH_ENABLED), indent_level)
 
     def write_actions(self):
         self.write('ld = LaunchDescription()')
@@ -173,6 +186,9 @@ class LaunchWriter():
             'from launch.actions import {0}'.format(
               'IncludeLaunchDescription, DeclareLaunchArgument, ExecuteProcess'),
             0)
+        if self.launch_enabled is not None:
+            self.write(
+                'from launch.conditions import IfCondition', 0)
         self.write(
             'from launch.launch_description_sources import PythonLaunchDescriptionSource', 0)
         self.write(
@@ -254,6 +270,7 @@ class LaunchWriter():
                 self.write(
                     'PythonLaunchDescriptionSource([{0}]),'.format(
                       launch_file.declaration), indent_level=2)
+                self.write_condition()
                 if launch_file.args is not None:
                     self.write('launch_arguments=', indent_level=2)
                     self.write_obj(launch_file.args, indent_level=3)
@@ -269,6 +286,7 @@ class LaunchWriter():
                 self.write("package='{0}',".format(node.package), indent_level=2)
                 self.write("namespace='{0}',".format(node.namespace), indent_level=2)
                 self.write("output='screen',", indent_level=2)
+                self.write_condition()
                 # Arguments
                 if len(node.arguments) > 0:
                     self.write('arguments=', indent_level=2)
@@ -296,6 +314,7 @@ class LaunchWriter():
                 self.write("package='{0}',".format(container.package), indent_level=2)
                 self.write("namespace='{0}',".format(container.namespace), indent_level=2)
                 self.write("output='screen',", indent_level=2)
+                self.write_condition()
                 # Arguments
                 if len(container.arguments) > 0:
                     self.write('arguments=', indent_level=2)
@@ -342,6 +361,7 @@ class LaunchWriter():
             for process in self.processes:
                 self.write('{0} = ExecuteProcess('.format(process.declaration))
                 self.write('shell=True,', indent_level=2)
+                self.write_condition()
                 self.write('cmd=', indent_level=2)
                 self.write_obj(process.cmd, indent_level=3)
                 self.write(')')
@@ -363,4 +383,10 @@ class LaunchWriter():
         self.write('return ld')
 
         self.close_file()
-        print('Generated launch file: {0}'.format(self.launch_file.get_full_path()))
+        if self.launch_enabled is None:
+            print('Generated launch file: {0}'.format(self.launch_file.get_full_path()))
+        else:
+            print('Generated launch file: {0} ({1} defaults to {2} on this computer)'.format(
+                self.launch_file.get_full_path(),
+                self.LAUNCH_ENABLED,
+                str(self.launch_enabled).lower()))
