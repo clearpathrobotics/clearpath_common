@@ -84,6 +84,20 @@ section of `clearpath_generator_tests` for the full process.
 - [Robot YAML overview](https://docs.clearpathrobotics.com/docs/ros/config/yaml/overview) — the input configuration format.
 - [Clearpath ROS 2 documentation](https://docs.clearpathrobotics.com/docs/ros/) — full platform documentation.
 
+## MuJoCo descriptions
+
+The descriptions support Gazebo and MuJoCo through the `simulator` argument. MuJoCo blocks are added for the R100, Franka FR3, Robotiq 2F-85, Hokuyo UST, ZED and RealSense. The MuJoCo backend packages provide physics, controller and sensor-plugin startup; this repository provides the robot descriptions.
+
+To generate and publish a description with MuJoCo blocks enabled, set `use_sim_time` and `simulator`:
+
+```bash
+ros2 launch clearpath_platform_description description.launch.py \
+  robot_urdf:=/etc/clearpath/robot.urdf.xacro use_sim_time:=true simulator:=mujoco
+```
+
+For setup and launch instructions for a complete simulation, see the
+[MuJoCo simulation guide](https://github.com/clearpathrobotics/clearpath_simulator/blob/jazzy/README.md#mujoco).
+
 ## License
 
 BSD. See [LICENSE](LICENSE).

@@ -14,6 +14,7 @@ def generate_launch_description():
     config_control = LaunchConfiguration('config_control')
     robot_description_command = LaunchConfiguration('robot_description_command')
     use_sim_time = LaunchConfiguration('use_sim_time')
+    simulator = LaunchConfiguration('simulator')
     namespace = LaunchConfiguration('namespace')
     use_fake_hardware = LaunchConfiguration('use_fake_hardware')
     use_manipulation_controllers = LaunchConfiguration('use_manipulation_controllers')
@@ -68,6 +69,9 @@ def generate_launch_description():
             'is_sim:=',
             use_sim_time,
             ' ',
+            'simulator:=',
+            simulator,
+            ' ',
             'gazebo_controllers:=',
             config_control,
             ' ',
@@ -90,6 +94,13 @@ def generate_launch_description():
         choices=['true', 'false'],
         default_value='false',
         description='Use simulation time'
+    )
+
+    arg_simulator = DeclareLaunchArgument(
+        'simulator',
+        choices=['gazebo', 'mujoco'],
+        default_value='gazebo',
+        description='Simulator providing the hardware when use_sim_time is true'
     )
 
     robot_description_content = ParameterValue(
@@ -116,6 +127,7 @@ def generate_launch_description():
     ld = LaunchDescription()
     # Args
     ld.add_action(arg_use_sim_time)
+    ld.add_action(arg_simulator)
     ld.add_action(arg_robot_urdf)
     ld.add_action(arg_config_control)
     ld.add_action(arg_namespace)

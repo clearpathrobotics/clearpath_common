@@ -1,24 +1,75 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro" xmlns:gz="http://gazebosim.org/schema" name="r100_wheel">
+  <xacro:arg name="is_sim" default="false"/>
+  <xacro:arg name="simulator" default="gazebo"/>
+
   <xacro:property name="r100_mecanum_wheel_radius" value="0.0759" />
   <xacro:property name="r100_mecanum_wheel_mass" value="2.5" />
   <xacro:property name="r100_mecanum_wheel_width" value="0.0790" />
 
+  <!-- MuJoCo models the real passive rollers, which is more accurate than Gazebo's friction-direction and wheel-slip workarounds -->
+  <xacro:property name="r100_mecanum_sim" value="$(arg is_sim)" lazy_eval="false"/>
+  <xacro:property name="r100_mecanum_mujoco" value="${r100_mecanum_sim and xacro.arg('simulator') == 'mujoco'}"/>
+  <!-- Roller layout measured from the 14169L mecanum wheel CAD (rollers at k * 360/count degrees) -->
+  <xacro:property name="r100_mecanum_roller_count" value="8" />
+  <xacro:property name="r100_mecanum_roller_centre_radius" value="0.0597" />
+  <xacro:property name="r100_mecanum_roller_tilt" value="${math.radians(45)}" />
+
+  <mujoco>
+    <asset>
+      <mesh name="r100_mecanum_roller" file="package://clearpath_platform_description/meshes/r100/wheels/mecanum_roller.stl" scale="0.001 0.001 0.001"/>
+    </asset>
+  </mujoco>
+
+  <!-- One MJCF roller body per call, recursing until roller_count. side sets which way the rollers lean. -->
+  <xacro:macro name="r100_mecanum_mujoco_rollers" params="prefix side index:=0">
+    <xacro:if value="${r100_mecanum_roller_count > index}">
+      <xacro:property name="angle" value="${2 * math.pi * index / r100_mecanum_roller_count}"/>
+      <xacro:property name="lean" value="${side * math.sin(r100_mecanum_roller_tilt)}"/>
+      <!-- The roller axis tilts from the wheel axis (y) towards the wheel's tangent at its centre -->
+      <body name="${prefix}_wheel_roller_${index}"
+            pos="${r100_mecanum_roller_centre_radius * math.cos(angle)} 0 ${r100_mecanum_roller_centre_radius * math.sin(angle)}"
+            zaxis="${-lean * math.sin(angle)} ${math.cos(r100_mecanum_roller_tilt)} ${lean * math.cos(angle)}">
+        <joint name="${prefix}_wheel_roller_${index}_joint" type="hinge" axis="0 0 1" damping="0.1" armature="0.0005"/>
+        <!-- Rollers collide with the world (contype 1) but not with each other -->
+        <geom type="mesh" mesh="r100_mecanum_roller" mass="0.001"
+              contype="4" conaffinity="1" condim="3" friction="0.5 0.005 0.0001" solimp="0.95 0.99 0.001 0.1 6"/>
+        <geom type="mesh" mesh="r100_mecanum_roller" mass="0" contype="0" conaffinity="0" group="1" rgba="0.87 0.85 0.62 1"/>
+      </body>
+      <xacro:r100_mecanum_mujoco_rollers prefix="${prefix}" side="${side}" index="${index + 1}"/>
+    </xacro:if>
+  </xacro:macro>
+
   <xacro:macro name="r100_mecanum_wheel" params="parent prefix side *joint_pose">
     <link name="${prefix}_wheel_link">
-      <visual>
-        <origin xyz="0 0 0" rpy="${math.pi/2} 0 0"/>
-        <geometry>
-          <mesh filename="package://clearpath_platform_description/meshes/r100/wheels/mecanum.stl"/>
-        </geometry>
-        <material name="clearpath_black" />
-      </visual>
-      <collision>
-        <origin xyz="0 0 0" rpy="${math.pi/2} 0 0"/>
-        <geometry>
-          <cylinder radius="${r100_mecanum_wheel_radius}" length="${r100_mecanum_wheel_width}"/>
-        </geometry>
-      </collision>
+      <!-- In MuJoCo the hub and rollers are the wheel's visual, and the rollers its collision -->
+      <xacro:if value="${r100_mecanum_mujoco}">
+        <visual>
+          <origin xyz="0 0 0" rpy="${math.pi/2} 0 0"/>
+          <geometry>
+            <!-- 14169L CAD hub (side -1); the side 1 hub is its mirror image -->
+            <mesh filename="package://clearpath_platform_description/meshes/r100/wheels/mecanum_hub_${'l' if side == -1 else 'r'}.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+          <material name="r100_mecanum_hub_aluminium">
+            <color rgba="0.72 0.73 0.75 1"/>
+          </material>
+        </visual>
+      </xacro:if>
+      <xacro:unless value="${r100_mecanum_mujoco}">
+        <visual>
+          <origin xyz="0 0 0" rpy="${math.pi/2} 0 0"/>
+          <geometry>
+            <mesh filename="package://clearpath_platform_description/meshes/r100/wheels/mecanum.stl"/>
+          </geometry>
+          <material name="clearpath_black" />
+        </visual>
+        <collision>
+          <origin xyz="0 0 0" rpy="${math.pi/2} 0 0"/>
+          <geometry>
+            <cylinder radius="${r100_mecanum_wheel_radius}" length="${r100_mecanum_wheel_width}"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
       <inertial>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <mass value="${r100_mecanum_wheel_mass}"/>
@@ -60,6 +111,14 @@
       <xacro:insert_block name="joint_pose" />
       <axis xyz="0 1 0" />
     </joint>
+
+    <mujoco reference="${prefix}_wheel_joint">
+      <joint damping="5.0" armature="0.1"/>
+      <actuator type="velocity" name="${prefix}_wheel_joint" kv="1000" ctrlrange="-30 30" forcerange="-200 200"/>
+    </mujoco>
+    <mujoco reference="${prefix}_wheel_link">
+      <xacro:r100_mecanum_mujoco_rollers prefix="${prefix}" side="${side}"/>
+    </mujoco>
 
   </xacro:macro>
 </robot>

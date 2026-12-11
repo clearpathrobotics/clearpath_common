@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- Remappings for the simulated controller_manager: Gazebo takes them as <remapping> tags, MuJoCo as one space-separated config value -->
+  <xacro:property name="sim_ros2_control_remappings" value="${[
+    '~/odom:=platform/odom',
+    '~/cmd_vel:=platform/cmd_vel',
+    '/tf:=tf',
+    '/tf_static:=tf_static',
+    '/diagnostics:=diagnostics',
+    '/dynamic_joint_states:=platform/dynamic_joint_states',
+    'joint_states:=platform/joint_states',
+    '~/reference:=platform/cmd_vel',
+    '~/odometry:=platform/odom']}"/>
+
+  <xacro:macro name="sim_ros2_control_remapping_tags" params="remappings">
+    <xacro:if value="${len(remappings) > 0}">
+      <remapping>${remappings[0]}</remapping>
+      <xacro:sim_ros2_control_remapping_tags remappings="${remappings[1:]}"/>
+    </xacro:if>
+  </xacro:macro>
+</robot>

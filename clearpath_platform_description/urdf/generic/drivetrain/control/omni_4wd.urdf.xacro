@@ -6,6 +6,9 @@
     <!-- Gazebo Controller -->
     <xacro:include filename="$(find clearpath_platform_description)/urdf/generic/gazebo.urdf.xacro"/>
 
+    <!-- MuJoCo Controller -->
+    <xacro:include filename="$(find clearpath_platform_description)/urdf/generic/mujoco.urdf.xacro"/>
+
     <!-- ROS2 controls -->
     <ros2_control name="${name}_hardware" type="system">
       <hardware>
