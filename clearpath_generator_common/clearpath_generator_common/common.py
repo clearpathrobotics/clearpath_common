@@ -343,6 +343,10 @@ class BashFile():
             return self.file
 
 
+class GenerationDisabled(Exception):
+    """The robot configuration explicitly disables file generation."""
+
+
 class BaseGenerator():
     SENSORS_PATH = 'sensors/'
     PLATFORM_PATH = 'platform/'
@@ -385,6 +389,8 @@ class BaseGenerator():
         self.config = read_yaml(self.config_path)
         # Parse YAML into config
         self.clearpath_config = ClearpathConfig(self.config)
+        if not self.clearpath_config.system.enable_generation:
+            raise GenerationDisabled(f'Generation disabled by {self.config_path}; skipping.')
 
         self.serial_number = self.clearpath_config.serial_number
         self.platform_model = self.clearpath_config.platform.get_platform_model()
