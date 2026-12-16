@@ -31,7 +31,27 @@ from ament_index_python.packages import get_package_share_directory
 from clearpath_config.clearpath_config import ClearpathConfig
 from clearpath_config.sensors.types.gps import MicrostrainGQ7
 from clearpath_config.sensors.types.imu import Microstrain
+from clearpath_generator_common.common import GenerationDisabled
+from clearpath_generator_common.launch.generator import LaunchGenerator
+from clearpath_generator_common.param.generator import ParamGenerator
 from clearpath_generator_common.param.platform import PlatformParam
+import pytest
+
+
+@pytest.mark.parametrize(('generator', 'subdir'), [
+    (LaunchGenerator, 'launch'),
+    (ParamGenerator, 'config'),
+])
+def test_disabled_generation_preserves_directories(tmp_path, generator, subdir):
+    (tmp_path / 'robot.yaml').write_text('serial_number: a300-00000\nsystem:\n'
+                                         '  enable_generation: false\n')
+    manual_file = tmp_path / 'sensors' / subdir / 'manual'
+    manual_file.parent.mkdir(parents=True)
+    manual_file.write_text('keep me')
+    with pytest.raises(GenerationDisabled):
+        generator(str(tmp_path))
+    assert manual_file.read_text() == 'keep me'
+    assert not (tmp_path / 'platform').exists()
 
 
 class TestLocalizationParam:

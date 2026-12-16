@@ -38,7 +38,7 @@ from clearpath_config.common.types.exception import (
     UnsupportedMiddlewareException,
     UnsupportedPlatformException,
 )
-from clearpath_generator_common.common import BaseGenerator
+from clearpath_generator_common.common import BaseGenerator, GenerationDisabled
 from clearpath_generator_common.semantic_description.generator import SemanticDescriptionGenerator
 from ros2run.api import get_executable_path, run_executable
 
@@ -67,6 +67,8 @@ def main():
         run_executable(path=path, argv=argv)
         # Delete pseudo package
         os.remove(os.path.join(setup_path, 'package.xml'))
+    except GenerationDisabled as err:
+        print(err)
     except UnsupportedAccessoryException as err:
         print(f'[ERROR] Unable to generate semantic description: {err}')
     except UnsupportedMiddlewareException as err:
