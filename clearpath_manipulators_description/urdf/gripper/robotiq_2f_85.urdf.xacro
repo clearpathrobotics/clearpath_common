@@ -1,8 +1,35 @@
 <?xml version="1.0"?>
 <robot name="robotiq_2f_85_model" xmlns:xacro="http://ros.org/wiki/xacro">
   <xacro:arg name="is_sim" default="false"/>
+  <xacro:arg name="simulator" default="gazebo"/>
   <xacro:arg name="use_fake_hardware" default="false"/>
   <xacro:arg name="use_manipulation_controllers" default="false"/>
+
+  <!-- 2F-85 MuJoCo joint tuning: the knuckle is motor-driven; the inner knuckle and finger tip are passive linkage joints -->
+  <xacro:macro name="robotiq_2f_85_mujoco_side" params="prefix side">
+    <mujoco reference="${prefix}robotiq_85_${side}_knuckle_joint">
+      <joint armature="0.005" damping="0.1"/>
+    </mujoco>
+    <mujoco reference="${prefix}robotiq_85_${side}_inner_knuckle_joint">
+      <joint armature="0.001" damping="0.00125"/>
+    </mujoco>
+    <mujoco reference="${prefix}robotiq_85_${side}_finger_tip_joint">
+      <joint armature="0.001"/>
+    </mujoco>
+  </xacro:macro>
+
+  <!-- The linkage's convex collision hulls overlap and jam it, so its links only collide fingertip to fingertip -->
+  <xacro:property name="robotiq_2f_85_links" value="${['base_link'] + [side + '_' + part + '_link'
+    for side in ('left', 'right') for part in ('knuckle', 'finger', 'inner_knuckle', 'finger_tip')]}"/>
+  <xacro:property name="robotiq_2f_85_excluded_pairs" value="${[(a, b) for a in robotiq_2f_85_links for b in robotiq_2f_85_links
+    if b > a and not (a.endswith('finger_tip_link') and b.endswith('finger_tip_link'))]}"/>
+
+  <xacro:macro name="robotiq_2f_85_mujoco_excludes" params="prefix pairs">
+    <xacro:if value="${len(pairs) > 0}">
+      <exclude body1="${prefix}robotiq_85_${pairs[0][0]}" body2="${prefix}robotiq_85_${pairs[0][1]}"/>
+      <xacro:robotiq_2f_85_mujoco_excludes prefix="${prefix}" pairs="${pairs[1:]}"/>
+    </xacro:if>
+  </xacro:macro>
 
   <xacro:macro name="robotiq_2f_85" params="
     name
@@ -11,7 +38,7 @@
     use_fake_hardware:=$(arg use_fake_hardware)
     use_controllers:=$(arg use_manipulation_controllers)
     fake_sensor_commands:=false
-    sim_ignition:=$(arg is_sim)
+    is_sim:=$(arg is_sim)
     sim_gazebo:=false
     sim_isaac:=false
     isaac_joint_commands:=/isaac_joint_commands
@@ -19,18 +46,52 @@
     com_port:=/dev/ttyUSB0">
     <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
 
+    <xacro:property name="_sim" value="${is_sim}" lazy_eval="false"/>
+    <xacro:property name="_mujoco" value="${_sim and xacro.arg('simulator') == 'mujoco'}" lazy_eval="false"/>
+
     <xacro:robotiq_gripper
         name="${name}_hardware"
         prefix="${name}_"
         parent="${parent_link}"
-        include_ros2_control="${use_controllers}"
+        include_ros2_control="${use_controllers and not _mujoco}"
         com_port="${com_port}"
         use_fake_hardware="${use_fake_hardware}"
         fake_sensor_commands="${fake_sensor_commands}"
-        sim_ignition="${sim_ignition}"
+        sim_ignition="${is_sim}"
         sim_isaac="${sim_isaac}">
         <xacro:insert_block name="origin"/>
     </xacro:robotiq_gripper>
+
+    <!-- Upstream robotiq_description's ros2_control covers the real gripper, Gazebo and Isaac but not MuJoCo, so the MuJoCo one is defined here -->
+    <xacro:if value="${use_controllers and _mujoco}">
+      <ros2_control name="${name}_hardware" type="system">
+        <hardware>
+          <plugin>mujoco_ros2_control_plugin/MujocoSystem</plugin>
+        </hardware>
+        <joint name="${name}_robotiq_85_left_knuckle_joint">
+          <command_interface name="position"/>
+          <state_interface name="position">
+            <param name="initial_value">0.7929</param>
+          </state_interface>
+          <state_interface name="velocity"/>
+        </joint>
+      </ros2_control>
+    </xacro:if>
+
+    <xacro:if value="${use_controllers}">
+      <!-- Finger servo (kp 100, kv 10, 5 N limit) on the knuckle the mimic joints follow -->
+      <mujoco reference="${name}_robotiq_85_left_knuckle_joint">
+        <actuator type="position" kp="100" kv="10" inheritrange="1" forcerange="-5 5"/>
+      </mujoco>
+    </xacro:if>
+
+    <xacro:robotiq_2f_85_mujoco_side prefix="${name}_" side="left"/>
+    <xacro:robotiq_2f_85_mujoco_side prefix="${name}_" side="right"/>
+    <mujoco>
+      <contact>
+        <xacro:robotiq_2f_85_mujoco_excludes prefix="${name}_" pairs="${robotiq_2f_85_excluded_pairs}"/>
+      </contact>
+    </mujoco>
 
   </xacro:macro>
 </robot>

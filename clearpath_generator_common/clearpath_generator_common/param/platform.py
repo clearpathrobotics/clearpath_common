@@ -31,8 +31,6 @@
 # of Clearpath Robotics.
 import os
 
-from apt import Cache
-
 from clearpath_config.clearpath_config import ClearpathConfig
 from clearpath_config.common.types.platform import Platform
 from clearpath_config.common.utils.dictionary import merge_dict, replace_dict_items
@@ -533,6 +531,9 @@ class PlatformParam():
                 latest_apt_firmware_version = PlatformParam.NOT_APPLICABLE
                 installed_apt_firmware_version = PlatformParam.NOT_APPLICABLE
             else:
+                # python3-apt is only needed on hardware; simulation environments may not have it
+                from apt import Cache
+
                 # Check latest firmware version available and save it in the config
                 cache = Cache()
                 latest_apt_firmware_version = 'not_found'

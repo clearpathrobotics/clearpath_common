@@ -76,6 +76,13 @@
       </sensor>
     </gazebo>
 
+    <!-- The MuJoCo LiDAR ignores the bracket and collision hulls -->
+    <mujoco reference="${name}_laser">
+      <sensor type="gpu_lidar" name="${name}" pattern="hokuyo_ust_${samples}" topic="sensors/${name}/scan"
+              frame="${name}_laser" rate="${update_rate}" cutoff="${max_range}" bodyexclude="${name}_link"
+              geomgroup="1,1,1,0,0,0" min_angle="${min_ang}" max_angle="${max_ang}" min_range="${min_range}"/>
+    </mujoco>
+
   </xacro:macro>
 
 </robot>

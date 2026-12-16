@@ -3,6 +3,7 @@
 
   <xacro:arg name="namespace" default="" />
   <xacro:arg name="is_sim" default="false" />
+  <xacro:arg name="simulator" default="gazebo" />
   <xacro:arg name="gazebo_controllers" default="$(find clearpath_control)/config/r100/control/omni_4wd.yaml"/>
   <xacro:arg name="use_platform_controllers" default="true"/>
 
@@ -24,6 +25,7 @@
     <xacro:property name="imu_offset_x" value="0.2085" />
     <xacro:property name="imu_offset_y" value="-0.2902" />
     <xacro:property name="imu_offset_z" value="0.1681" />
+    <xacro:property name="imu_update_rate" value="50" />
 
     <xacro:property name="dummy_inertia" value="1e-09"/>
 
@@ -59,6 +61,11 @@
           izz="4.6155"/>
       </inertial>
     </link>
+
+    <!-- MuJoCo collides meshes by their convex hull, which encloses the wheels; keep the chassis off the rollers (contype 4) -->
+    <mujoco reference="chassis_link">
+      <geom_collision contype="2" conaffinity="1"/>
+    </mujoco>
 
     <!-- Covers -->
     <joint name="right_side_cover_link_joint" type="fixed">
@@ -225,7 +232,12 @@
 
     <!-- Hardware  -->
     <xacro:if value="$(arg is_sim)">
-      <xacro:property name="hardware_plugin" value="gz_ros2_control/GazeboSimSystem"/>
+      <xacro:if value="${xacro.arg('simulator') == 'gazebo'}">
+        <xacro:property name="hardware_plugin" value="gz_ros2_control/GazeboSimSystem"/>
+      </xacro:if>
+      <xacro:if value="${xacro.arg('simulator') == 'mujoco'}">
+        <xacro:property name="hardware_plugin" value="mujoco_ros2_control_plugin/MujocoSystem"/>
+      </xacro:if>
     </xacro:if>
     <xacro:unless value="$(arg is_sim)">
       <xacro:property name="hardware_plugin" value="clearpath_hardware_interfaces/PumaHardware"/>
@@ -262,12 +274,16 @@
     <gazebo reference="imu_0_link">
       <sensor type="imu" name="imu_0">
         <always_on>true</always_on>
-        <update_rate>50</update_rate>
+        <update_rate>${imu_update_rate}</update_rate>
         <visualize>true</visualize>
         <gz_frame_id>imu_0_link</gz_frame_id>
         <topic>$(arg namespace)/sensors/imu_0/data_raw</topic>
       </sensor>
     </gazebo>
+
+    <mujoco reference="imu_0_link">
+      <sensor type="imu" name="imu_0" topic="sensors/imu_0/data_raw" frame="imu_0_link" rate="${imu_update_rate}"/>
+    </mujoco>
 
     <!-- Mounting Hardpoints -->
     <link name="default_mount" />

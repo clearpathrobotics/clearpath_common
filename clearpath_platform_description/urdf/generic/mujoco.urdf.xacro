@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="simulator" default="gazebo"/>
+  <xacro:include filename="$(find clearpath_platform_description)/urdf/generic/sim_ros2_control.urdf.xacro"/>
+
+  <xacro:if value="$(arg is_sim)">
+    <xacro:if value="${xacro.arg('simulator') == 'mujoco'}">
+      <mujoco>
+        <option cone="elliptic" impratio="20" integrator="implicitfast" noslip_iterations="5">
+          <flag multiccd="enable"/>
+        </option>
+        <plugin plugin="mujoco.ros2_control">
+          <config key="parameters" value="$(arg gazebo_controllers)"/>
+          <config key="namespace" value="$(arg namespace)"/>
+          <config key="remappings" value="${' '.join(sim_ros2_control_remappings)}"/>
+        </plugin>
+      </mujoco>
+
+      <mujoco reference="base_link">
+        <freejoint name="base_link_freejoint"/>
+      </mujoco>
+    </xacro:if>
+  </xacro:if>
+</robot>

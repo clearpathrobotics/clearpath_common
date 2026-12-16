@@ -39,10 +39,11 @@
       </xacro:sensor_d456>
     </xacro:if>
 
+    <xacro:property name="horizontal_fov" value="1.25"/>
     <gazebo reference="${name}_link">
       <sensor name="${name}" type="rgbd_camera">
         <camera>
-          <horizontal_fov>1.25</horizontal_fov>
+          <horizontal_fov>${horizontal_fov}</horizontal_fov>
           <image>
             <width>${image_width}</width>
             <height>${image_height}</height>
@@ -61,6 +62,21 @@
         <topic>$(arg namespace)/sensors/${name}</topic>
       </sensor>
     </gazebo>
+
+    <mujoco reference="${name}_color_frame">
+      <!-- MuJoCo cameras look along -z with +y up; fovy is vertical, in degrees -->
+      <camera name="${name}" xyaxes="0 -1 0 0 0 1" resolution="${image_width} ${image_height}"
+              fovy="${math.degrees(2 * math.atan(math.tan(horizontal_fov / 2) * image_height / image_width))}"/>
+      <plugin plugin="mujoco.camera">
+        <config key="camera" value="${name}"/>
+        <config key="namespace" value="$(arg namespace)"/>
+        <config key="topic" value="sensors/${name}/color/image"/>
+        <config key="depth_topic" value="sensors/${name}/depth/image"/>
+        <config key="info_topic" value="sensors/${name}/color/camera_info"/>
+        <config key="frame_id" value="${name}_color_optical_frame"/>
+        <config key="rate" value="${update_rate}"/>
+      </plugin>
+    </mujoco>
 
   </xacro:macro>
 </robot>
